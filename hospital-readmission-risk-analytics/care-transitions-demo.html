@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A synthetic-data walkthrough of a post-discharge follow-up workflow.">
+<title>Care Transitions | Workflow Demo</title>
+<style>
+:root {
+  color-scheme: light;
+  --navy: #10283b;
+  --ink: #172f41;
+  --muted: #526576;
+  --teal: #00685e;
+  --mint: #e6f4ef;
+  --line: #dce5e9;
+  --page: #f4f7f8;
+  --white: #fff;
+  --red: #923727;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 system-ui, sans-serif; }
+button, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #008678; outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.06; letter-spacing: -.05em; }
+h2 { font-size: 1.2rem; letter-spacing: -.025em; }
+h3 { font-size: 1rem; }
+small { font-size: .8rem; color: var(--muted); }
+.shell { width: min(1220px, calc(100% - 48px)); margin-inline: auto; }
+.top { background: var(--navy); color: var(--white); }
+.top .shell { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--navy); background: #a0ebd5; font-size: 22px; }
+.version { color: #c6dae2; font-size: .81rem; text-align: right; }
+.hero { padding-block: 36px 22px; }
+.hero p { color: var(--muted); max-width: 630px; margin-top: 9px; }
+.notice { padding: 10px 14px; margin: 0 0 18px; color: #20574f; border: 1px solid #c6e3d8; background: var(--mint); border-radius: 9px; }
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 19px; }
+.tabs button { padding: 10px 1px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 650; }
+.tabs [aria-pressed="true"] { border-bottom-color: var(--teal); color: var(--teal); }
+.toolbar, .card-heading, .case-heading, .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.toolbar { margin-bottom: 12px; flex-wrap: wrap; }
+.button { border: 1px solid #bfcdd4; border-radius: 8px; padding: 7px 12px; background: var(--white); color: var(--ink); font-weight: 650; }
+.primary { background: var(--teal); border-color: var(--teal); color: white; }
+.button:hover:not(:disabled), .case-row:hover { box-shadow: 0 0 0 2px #aaddce; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 15px; }
+.metric, .card { background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+.metric { padding: 13px 16px; }
+.metric span { color: var(--muted); font-size: .85rem; display: block; }
+.metric strong { display: block; font-size: 1.65rem; line-height: 1.18; margin-top: 4px; }
+.metric.alert strong { color: var(--red); }
+.layout { display: grid; grid-template-columns: 1fr 345px; gap: 15px; align-items: start; }
+.card { min-width: 0; }
+.card-heading { padding: 14px 17px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+select { padding: 6px 8px; border: 1px solid #bfcdd4; border-radius: 7px; background: var(--white); color: var(--ink); max-width: 100%; }
+.case-list { list-style: none; margin: 0; padding: 4px 9px 9px; }
+.case-row { width: 100%; border: 1px solid transparent; border-radius: 8px; background: var(--white); color: var(--ink); text-align: left; padding: 10px 11px; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 130px 94px; gap: 9px; }
+.case-row[aria-pressed="true"] { background: #edf8f4; border-color: #b6ddcf; }
+.case-row small, .due { display: block; }
+.pill { justify-self: start; width: max-content; font-size: .76rem; font-weight: 700; color: #334d60; background: #edf1f5; padding: 3px 8px; border-radius: 20px; }
+.pill.reached { color: #105c47; background: #dff3e9; }
+.pill.attempted { color: #755005; background: #fff2cc; }
+.late { color: var(--red); font-weight: 650; }
+.details { padding: 16px 17px; }
+.details .label { font-size: .8rem; font-weight: 700; color: var(--teal); }
+.case-heading { align-items: start; margin: 3px 0 10px; flex-wrap: wrap; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0; border-block: 1px solid var(--line); margin: 12px 0; }
+.detail-grid div { min-width: 0; }
+.detail-grid dt { color: var(--muted); font-size: .78rem; }
+.detail-grid dd { margin: 2px 0 0; font-weight: 650; }
+.owner-label { display: block; font-weight: 650; margin-bottom: 4px; }
+.details select { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.empty { padding: 18px; color: var(--muted); }
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.guide .card { padding: 19px; }
+.guide ol, .guide ul { padding-left: 21px; margin-bottom: 0; }
+.guide li + li { margin-top: 7px; }
+.guide p { margin-top: 8px; }
+.footer { padding: 19px 0 24px; align-items: start; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr 300px; } .case-row { grid-template-columns: minmax(0, 1fr) 95px; } .case-row .pill { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .shell { width: calc(100% - 28px); } .hero { padding-top: 27px; } .layout, .guide { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2, 1fr); } .case-row { grid-template-columns: minmax(0, 1fr) 102px; } .version { max-width: 125px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">+</span> Care Transitions</div><div class="version">Workflow demo · v0.1</div></div></header>
+<main class="shell">
+  <section class="hero">
+    <h1>Post-discharge follow-up</h1>
+    <p>Review follow-up gaps, assign a coordinator, and record outreach after discharge.</p>
+  </section>
+  <p class="notice"><strong>Synthetic cases for workflow review.</strong> Educational prototype. No live EHR connection or clinical use.</p>
+  <nav class="tabs" aria-label="Demo views">
+    <button type="button" data-view="queue" aria-pressed="true" aria-controls="queue">Follow-up queue</button>
+    <button type="button" data-view="guide" aria-pressed="false" aria-controls="guide">Reviewer guide</button>
+  </nav>
+  <div id="feedback" class="sr-only" role="status"></div>
+  <section id="queue" aria-label="Follow-up queue">
+    <div class="toolbar"><small>Simulated review time <strong id="clock"></strong></small><button type="button" class="button" id="reset">Reset demo</button></div>
+    <section class="metrics" aria-label="Simulated workflow measures">
+      <div class="metric"><span>Awaiting contact</span><strong id="awaiting"></strong></div>
+      <div class="metric alert"><span>Overdue for first outreach</span><strong id="overdue"></strong></div>
+      <div class="metric"><span>Reached</span><strong id="reached"></strong></div>
+      <div class="metric"><span>First outreach on time</span><strong id="on-time"></strong></div>
+    </section>
+    <div class="layout">
+      <section class="card" aria-labelledby="cases-heading">
+        <div class="card-heading">
+          <h2 id="cases-heading">Follow-up cases</h2>
+          <div><label class="sr-only" for="filter">Filter cases</label><select id="filter"><option value="all">All cases</option><option value="open">Awaiting contact</option><option value="overdue">Overdue outreach</option><option value="reached">Reached</option></select></div>
+        </div>
+        <ul class="case-list" id="cases"></ul>
+      </section>
+      <section id="details" class="card details" aria-label="Selected case"></section>
+    </div>
+  </section>
+  <section class="guide" id="guide" aria-label="Reviewer guide" hidden>
+    <article class="card">
+      <h2>Walk through the workflow</h2>
+      <ol>
+        <li>Open case <strong>CT-104</strong>. Discuss who owns the overdue outreach and where they would find the discharge information.</li>
+        <li>Open <strong>CT-109</strong>, assign a coordinator, and record an attempt. Discuss how the next shift would know the patient still needs to be reached.</li>
+        <li>Open <strong>CT-112</strong> and mark that the patient was reached. Review how the counts change.</li>
+      </ol>
+    </article>
+    <article class="card">
+      <h2>Ask a reviewer</h2>
+      <ul>
+        <li>Which team would own this queue and when would they review it?</li>
+        <li>Which fields are available at discharge, and which would need a new source or handoff?</li>
+        <li>How does your team define first outreach, successful contact, and the follow-up window?</li>
+        <li>Would your team be open to a feasibility review? What would need to be in place first?</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h2>Minimum data for review</h2>
+      <p>Case key, discharge timestamp, follow-up gap, outreach deadline, assigned team or owner, outreach status, and first outreach timestamp. For this demo, gaps and deadlines are supplied directly in the synthetic cases. A participating team would define its own rules before evaluation.</p>
+    </article>
+    <article class="card">
+      <h2>Evaluation measures</h2>
+      <ul>
+        <li><strong>First outreach on time</strong> counts cases with an attempt or successful contact by the deadline. The denominator is all cases with a deadline that has passed or a first outreach already recorded.</li>
+        <li><strong>Overdue for first outreach</strong> counts cases past the deadline with no recorded attempt. <strong>Reached</strong> tracks successful contact separately.</li>
+        <li>In a feasibility review, compare time from discharge to first documented outreach and the share of cases reached within the site-defined window. Measure readmissions separately if a later study can assess them.</li>
+      </ul>
+    </article>
+  </section>
+  <footer class="footer"><small>Prince Peter Yalley · Hospital Readmission Risk Analytics</small><small>Changes last until refresh or reset.</small></footer>
+</main>
+<script>
+"use strict";
+
+const reviewTime = Date.UTC(2026, 11, 3, 15);
+const timestamp = (day, hour) => Date.UTC(2026, 11, day, hour);
+const dateTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", month: "short", day: "numeric",
+  hour: "numeric", minute: "2-digit", timeZoneName: "short"
+});
+
+const startingCases = [
+  { id: "CT-104", discharge: timestamp(1, 15), due: timestamp(3, 14), gap: "Follow-up appointment missing", unit: "Medical unit", owner: "", status: "pending", first: null },
+  { id: "CT-109", discharge: timestamp(2, 15), due: timestamp(3, 17), gap: "Discharge handoff incomplete", unit: "Cardiac unit", owner: "", status: "pending", first: null },
+  { id: "CT-112", discharge: timestamp(2, 18), due: timestamp(3, 20), gap: "Prior contact attempt unsuccessful", unit: "Medical unit", owner: "Coordinator A", status: "attempted", first: timestamp(3, 13) },
+  { id: "CT-116", discharge: timestamp(2, 19), due: timestamp(4, 15), gap: "Follow-up appointment unconfirmed", unit: "Pulmonary unit", owner: "Coordinator B", status: "pending", first: null },
+  { id: "CT-121", discharge: timestamp(2, 16), due: timestamp(3, 13), gap: "Post-discharge call due", unit: "Cardiac unit", owner: "Coordinator A", status: "reached", first: timestamp(3, 12), reached: timestamp(3, 12) }
+];
+
+const statusLabels = { pending: "Pending", attempted: "Attempted", reached: "Reached" };
+const owners = ["Coordinator A", "Coordinator B", "Coordinator C"];
+const byId = id => document.getElementById(id);
+const filter = byId("filter");
+const caseList = byId("cases");
+const details = byId("details");
+const feedback = byId("feedback");
+let cases = [];
+let selectedId = "";
+
+function isOverdue(item) {
+  return item.first === null && item.due < reviewTime;
+}
+
+function renderMeasures() {
+  const scored = cases.filter(item => item.due < reviewTime || item.first !== null);
+  const timely = scored.filter(item => item.first !== null && item.first <= item.due);
+  byId("awaiting").textContent = cases.filter(item => item.status !== "reached").length;
+  byId("overdue").textContent = cases.filter(isOverdue).length;
+  byId("reached").textContent = cases.filter(item => item.status === "reached").length;
+  byId("on-time").textContent = scored.length ? timely.length + " / " + scored.length : "—";
+  byId("clock").textContent = dateTime.format(reviewTime);
+}
+
+function visibleCases() {
+  const matches = {
+    all: () => true,
+    open: item => item.status !== "reached",
+    overdue: isOverdue,
+    reached: item => item.status === "reached"
+  };
+  return cases.filter(matches[filter.value]).sort((a, b) => a.due - b.due);
+}
+
+function caseRow(item) {
+  const row = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "case-row";
+  button.dataset.caseId = item.id;
+  button.setAttribute("aria-pressed", String(item.id === selectedId));
+  button.innerHTML = `<span><strong>${item.id}</strong><small>${item.gap}</small></span>
+    <span><small class="due ${isOverdue(item) ? "late" : ""}">${isOverdue(item) ? "Overdue · " : ""}${dateTime.format(item.due)}</small><small>${item.owner || "Unassigned"}</small></span>
+    <span class="pill ${item.status}">${statusLabels[item.status]}</span>`;
+  row.append(button);
+  return row;
+}
+
+function renderDetails(item) {
+  if (!item) {
+    details.innerHTML = "<h2>Case details</h2><p>No cases match this filter.</p>";
+    return;
+  }
+
+  const options = owners.map(owner =>
+    `<option value="${owner}" ${item.owner === owner ? "selected" : ""}>${owner}</option>`
+  ).join("");
+  const contactClosed = item.status === "reached";
+  details.innerHTML = `<p class="label">${item.id} · ${item.unit}</p>
+    <div class="case-heading"><h2 tabindex="-1" id="detail-heading">${item.gap}</h2><span class="pill ${item.status}">${statusLabels[item.status]}</span></div>
+    <dl class="detail-grid">
+      <div><dt>Discharged</dt><dd>${dateTime.format(item.discharge)}</dd></div>
+      <div><dt>Outreach due</dt><dd class="${isOverdue(item) ? "late" : ""}">${dateTime.format(item.due)}</dd></div>
+      <div><dt>First outreach</dt><dd>${item.first === null ? "—" : dateTime.format(item.first)}</dd></div>
+      <div><dt>Reached</dt><dd>${item.reached ? dateTime.format(item.reached) : "—"}</dd></div>
+    </dl>
+    <label for="owner" class="owner-label">Assigned coordinator</label>
+    <select id="owner" ${contactClosed ? "disabled" : ""}><option value="">Unassigned</option>${options}</select>
+    <div class="actions">
+      <button type="button" class="button" id="attempt" ${!item.owner || item.status !== "pending" ? "disabled" : ""}>Record attempt</button>
+      <button type="button" class="button primary" id="mark-reached" ${!item.owner || contactClosed ? "disabled" : ""}>Mark reached</button>
+    </div>
+    ${item.owner ? "" : "<small>Assign a coordinator to record outreach.</small>"}`;
+  byId("owner").addEventListener("change", event => {
+    item.owner = event.target.value;
+    render();
+    byId("owner").focus();
+    feedback.textContent = item.owner ? item.id + " assigned to " + item.owner : item.id + " is unassigned";
+  });
+  byId("attempt").addEventListener("click", () => recordOutreach(item, false));
+  byId("mark-reached").addEventListener("click", () => recordOutreach(item, true));
+}
+
+function recordOutreach(item, reached) {
+  item.first ??= reviewTime;
+  item.status = reached ? "reached" : "attempted";
+  if (reached) item.reached = reviewTime;
+  render();
+  if (selectedId !== item.id) {
+    filter.focus();
+  } else {
+    byId("detail-heading").focus();
+  }
+  feedback.textContent = item.id + (reached ? " marked reached" : " outreach attempt recorded");
+}
+
+function render() {
+  const visible = visibleCases();
+  if (!visible.some(item => item.id === selectedId)) selectedId = visible[0]?.id ?? "";
+  caseList.replaceChildren(...visible.map(caseRow));
+  if (!visible.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "No cases match this filter.";
+    caseList.append(empty);
+  }
+  renderDetails(visible.find(item => item.id === selectedId));
+  renderMeasures();
+}
+
+function reset() {
+  cases = startingCases.map(item => ({ ...item }));
+  selectedId = cases[0].id;
+  filter.value = "all";
+  render();
+}
+
+caseList.addEventListener("click", event => {
+  const button = event.target.closest("[data-case-id]");
+  if (!button) return;
+  selectedId = button.dataset.caseId;
+  render();
+  byId("detail-heading").focus();
+});
+filter.addEventListener("change", render);
+byId("reset").addEventListener("click", () => {
+  reset();
+  feedback.textContent = "Demo reset to its original cases";
+});
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    const view = button.dataset.view;
+    byId("queue").hidden = view !== "queue";
+    byId("guide").hidden = view !== "guide";
+    document.querySelectorAll("[data-view]").forEach(tab => {
+      tab.setAttribute("aria-pressed", String(tab === button));
+    });
+  });
+});
+reset();
+</script>
+</body>
+</html>
